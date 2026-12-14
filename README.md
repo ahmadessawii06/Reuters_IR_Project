@@ -5,3 +5,6 @@
 
 # Downloading Requrimentes CMD 
 ```.\.venv\Scripts\python.exe -m pytest -q```
+
+# Downloading Docker 
+```winget install -e --id Docker.DockerDesktop```
