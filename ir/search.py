@@ -1,7 +1,7 @@
 """Four-signal retrieval over a single Elasticsearch index."""
 
 import json
-from datetime import date, datetime, time, timezone
+from datetime import date, datetime, time, timezone, timedelta
 from functools import lru_cache
 from .config import INDEX, MODEL, OUT, WEIGHTS, DAY_SCALE, KM_SCALE, client
 from .geo import Gazetteer
@@ -17,7 +17,10 @@ if (params.semantic && doc['content_vector'].size() != 0) {
   s += params.ws * Math.max(0.0, Math.min(1.0, (c + 1.0) / 2.0));
 }
 if (params.temporal && doc['date'].size() != 0) {
-  double t = (doc['date'].value.toInstant().toEpochMilli() - params.center) / 86400000.0;
+  long d = doc['date'].value.toInstant().toEpochMilli();
+  double t = 0.0;
+  if (d < params.start_ms) { t = (params.start_ms - d) / 86400000.0; }
+  else if (d > params.end_ms) { t = (d - params.end_ms) / 86400000.0; }
   s += params.wt * Math.exp(-0.5 * Math.pow(t / params.days, 2));
 }
 if (params.spatial && doc['geopoint'].size() != 0) {
@@ -75,6 +78,18 @@ def lexical_query(text):
     }
 
 
+def interval_bounds(time_range):
+    """Return inclusive UTC millisecond bounds for the requested days."""
+    if not time_range:
+        return 0, 0
+    start, end = (date.fromisoformat(x) for x in time_range)
+    if end < start:
+        raise ValueError("Invalid date interval")
+    first = datetime.combine(start, time.min, tzinfo=timezone.utc)
+    after = datetime.combine(end + timedelta(days=1), time.min, tzinfo=timezone.utc)
+    return int(first.timestamp() * 1000), int(after.timestamp() * 1000) - 1
+
+
 def build_query(a, variant="D", weights=None):
     text = a["text"]
     tm = a["time_range"]
@@ -103,13 +118,7 @@ def build_query(a, variant="D", weights=None):
             "minimum_should_match": 0,
         }
     }
-    center = 0
-    if tm:
-        d1, d2 = [
-            datetime.combine(date.fromisoformat(x), time(12), tzinfo=timezone.utc)
-            for x in tm
-        ]
-        center = (d1.timestamp() + d2.timestamp()) * 500
+    start_ms, end_ms = interval_bounds(tm)
     ll = loc["location"] if loc else {"lat": 0, "lon": 0}
     params = {
         **flags,
@@ -118,7 +127,8 @@ def build_query(a, variant="D", weights=None):
         "wt": w["temporal"] / total,
         "wg": w["spatial"] / total,
         "vector": embed_query(text) if flags["semantic"] else [],
-        "center": center,
+        "start_ms": start_ms,
+        "end_ms": end_ms,
         "days": w.get("days", DAY_SCALE),
         "km": w.get("km", KM_SCALE),
         **ll,
@@ -198,7 +208,7 @@ def top_places():
             "aggs": {
                 "names": {
                     "terms": {
-                        "field": "georeferences.text",
+                        "field": "georeferences.text.lower",
                         "size": 10,
                         "order": {"docs": "desc"},
                     },
@@ -209,7 +219,7 @@ def top_places():
                 }
             },
         },
-        "labels": {"terms": {"field": "places", "size": 10}},
+        "labels": {"terms": {"field": "places.lower", "size": 10}},
     }
     r = client().search(index=INDEX, size=0, aggs=aggs)["aggregations"]
     return {
