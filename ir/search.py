@@ -147,7 +147,22 @@ def search(
     size=10,
     weights=None,
 ):
-    a = analyze(text, temporal, place, reference)
+    if variant not in ("A", "B", "C", "D"):
+        raise ValueError("Unknown variant")
+
+    # A and B do not use time or place for ranking.
+    use_spatiotemporal = variant in ("C", "D")
+    a = analyze(
+        text,
+        temporal if use_spatiotemporal else "",
+        place if use_spatiotemporal else "",
+        reference,
+    )
+    if not use_spatiotemporal:
+        a["ignored_fields"] = [
+            name for name, value in (("temporal", temporal), ("place", place))
+            if value.strip()
+        ]
     q = build_query(a, variant, weights)
     result = client().search(
         index=INDEX,
