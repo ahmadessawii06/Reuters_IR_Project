@@ -15,3 +15,20 @@ outputs/
 
 # Data
 data/
+
+
+# Elasticsearch installation
+elasticsearch-*/
+elasticsearch-*.zip
+
+# Python environment
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Generated project data
+outputs/
+
+# Editor files
+.vscode/

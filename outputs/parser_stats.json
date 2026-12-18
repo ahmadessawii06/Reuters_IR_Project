@@ -1,0 +1,14 @@
+{
+  "files": 22,
+  "articles": 21578,
+  "missing_raw_body": 2535,
+  "missing_raw_dateline": 2535,
+  "missing_clean_content": 1799,
+  "missing_clean_dateline": 2535,
+  "missing_raw_title": 737,
+  "missing_clean_title": 737,
+  "malformed_time": 1,
+  "unique_ids": 21578,
+  "min_date": "1987-02-26T15:01:01",
+  "max_date": "1987-10-20T22:53:18"
+}
