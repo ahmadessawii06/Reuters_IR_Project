@@ -89,10 +89,28 @@ def read_jsonl(path):
             yield json.loads(line)
 
 
+# Check the input before deleting the existing index.
+def validate_enriched(path, expected_count):
+    from .config import DIM
+
+    ids = set()
+    for doc in read_jsonl(path):
+        id_ = doc.get('id')
+        if not id_ or id_ in ids:
+            raise ValueError(f'Missing or duplicate article ID: {id_}')
+        if len(doc.get('content_vector') or []) != DIM:
+            raise ValueError(f'Invalid vector size for article {id_}')
+        ids.add(id_)
+
+    if len(ids) != expected_count:
+        raise ValueError(f'Expected {expected_count} articles, found {len(ids)}')
+
+
 # Create a fresh index and upload documents in bulk.
-def rebuild(path):
+def rebuild(path, expected_count=21578):
     from elasticsearch.helpers import streaming_bulk
 
+    validate_enriched(path, expected_count)
     es = client()
     mapping = json.loads((ROOT / 'mapping.json').read_text(encoding='utf-8'))
     es.indices.delete(index=INDEX, ignore_unavailable=True)
@@ -154,7 +172,7 @@ def main():
     if not args.reuse_enriched:
         enrich(args.source, path, args.limit)
     if not args.enrich_only:
-        rebuild(path)
+        rebuild(path, min(args.limit, 21578) if args.limit else 21578)
 
 
 if __name__ == '__main__':
