@@ -49,6 +49,14 @@
             "porter"
           ]
         }
+      },
+      "normalizer": {
+        "place_lowercase": {
+          "type": "custom",
+          "filter": [
+            "lowercase"
+          ]
+        }
       }
     }
   },
@@ -91,7 +99,13 @@
         "type": "text"
       },
       "places": {
-        "type": "keyword"
+        "type": "keyword",
+        "fields": {
+          "lower": {
+            "type": "keyword",
+            "normalizer": "place_lowercase"
+          }
+        }
       },
       "topics": {
         "type": "keyword"
@@ -140,6 +154,10 @@
             "fields": {
               "search": {
                 "type": "text"
+              },
+              "lower": {
+                "type": "keyword",
+                "normalizer": "place_lowercase"
               }
             }
           },
