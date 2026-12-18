@@ -7,6 +7,22 @@
 - Internet connection for initial downloads
 - Elasticsearch 8.17.4 (Windows ZIP)
 
+### Get the Reuters dataset
+
+The repository excludes local datasets. Before running the parser or tests,
+copy the course-provided archive to `data/data-project-IR.zip`.
+Ask a teammate or use the course download if it is not already on your computer.
+Keep the ZIP intact. See `data/README.md` for the expected layout.
+
+Check the file from PowerShell
+
+```powershell
+Test-Path .\data\data-project-IR.zip
+```
+
+The result should be `True`. The setup script installs dependencies and models;
+it does not download the course dataset.
+
 ### 1. Install Python and dependencies
 
 Run from the project root:

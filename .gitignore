@@ -7,14 +7,15 @@ __pycache__/
 outputs/*.jsonl
 outputs/geo_cache.json
 outputs/*.tmp
-outputs/
+
 # Environment
 .env
 .env.*
 !.env.example
 
 # Data
-data/
+data/*
+!data/README.md
 
 
 # Elasticsearch installation
@@ -32,5 +33,5 @@ outputs/
 
 # Editor files
 .vscode/
-
 ir.zip
+ir(1).zip
