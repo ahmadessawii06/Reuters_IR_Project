@@ -198,7 +198,7 @@ def top_places():
             "aggs": {
                 "names": {
                     "terms": {
-                        "field": "georeferences.text",
+                        "field": "georeferences.text.lower",
                         "size": 10,
                         "order": {"docs": "desc"},
                     },
@@ -209,7 +209,7 @@ def top_places():
                 }
             },
         },
-        "labels": {"terms": {"field": "places", "size": 10}},
+        "labels": {"terms": {"field": "places.lower", "size": 10}},
     }
     r = client().search(index=INDEX, size=0, aggs=aggs)["aggregations"]
     return {
