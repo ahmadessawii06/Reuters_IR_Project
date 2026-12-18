@@ -16,6 +16,7 @@ outputs/*.tmp
 # Data
 data/*
 !data/README.md
+!data/data-project-IR.zip
 
 
 # Elasticsearch installation
