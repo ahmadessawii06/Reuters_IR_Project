@@ -7,7 +7,7 @@ __pycache__/
 outputs/*.jsonl
 outputs/geo_cache.json
 outputs/*.tmp
-
+outputs/
 # Environment
 .env
 .env.*
