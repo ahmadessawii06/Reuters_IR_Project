@@ -18,8 +18,7 @@ if (-not (Test-Path -LiteralPath $uv)) {
         Invoke-WebRequest -UseBasicParsing -Uri 'https://astral.sh/uv/install.ps1' -OutFile $installer
         & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer
         if ($LASTEXITCODE -ne 0) { throw 'uv installer failed.' }
-    }
-    finally {
+    } finally {
         $env:UV_UNMANAGED_INSTALL = $previousInstallDir
         Remove-Item -LiteralPath $installer -ErrorAction SilentlyContinue
     }
@@ -76,4 +75,6 @@ if ($LASTEXITCODE -ne 0) { throw "NLP model check failed (exit $LASTEXITCODE)." 
 Write-Host 'SETUP COMPLETE' -ForegroundColor Green
 Write-Host 'Run tests: .\.venv\Scripts\python.exe -m pytest -q (requires project dataset)'
 Write-Host 'Activate if needed: .\.venv\Scripts\Activate.ps1'
-Write-Host 'Docker Desktop, the Reuters dataset, and indexing are separate steps.'
+Write-Host 'Install Elasticsearch 8.17.4 Windows ZIP separately (see README.md).'
+Write-Host 'Start Elasticsearch: powershell -ExecutionPolicy Bypass -File .\start-elasticsearch.ps1'
+Write-Host 'Dataset and indexing are separate steps; see README.md.'
