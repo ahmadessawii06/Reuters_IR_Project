@@ -11,6 +11,10 @@ Team: Ahmad, Waseem, Mojahed.
 Requirements: Windows, Git, internet for the first run, at least 10 GB free disk space
 (Elasticsearch stops allocating shards when the disk is almost full).
 
+**Important:** keep the project in a short English path that is not inside OneDrive,
+for example `C:\IR\Reuters_IR_Project`. Elasticsearch failed to start from a OneDrive folder
+whose path contained Arabic letters.
+
 1. Put the course archive at `data\data-project-IR.zip` (keep it zipped).
 2. From the project root:
 
@@ -79,11 +83,22 @@ python -m pytest -q
 $env:IR_LIVE_TESTS = "1"; python -m pytest tests\test_live_search.py   # needs Elasticsearch running
 ```
 
-## Sharing the enriched data
+## Faster start with the pre-computed enrichment (optional)
 
-Enrichment (NER, geocoding, embeddings) takes about an hour. After one teammate runs it,
-`outputs\enriched.jsonl` can be copied to other machines, which then only run
-`.\run.ps1 setup`, `.\run.ps1 es`, and `python -m ir.indexer --reuse-enriched`.
+Enrichment (NER, geocoding, embeddings) takes about an hour. If you already have the file
+`outputs\enriched.jsonl` (about 213 MB, too large for GitHub), copy it into the project's
+`outputs` folder and run these commands, each on its own line:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\run.ps1 setup
+.\run.ps1 es
+.\.venv\Scripts\Activate.ps1
+python -m ir.indexer --reuse-enriched
+.\run.ps1 api
+```
+
+Without the file, `.\run.ps1` builds everything from the raw data (slower).
 
 ## AI assistance
 
