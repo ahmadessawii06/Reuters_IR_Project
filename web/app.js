@@ -76,16 +76,21 @@ async function search() {
     )
       return;
     const r = $("results");
-    add(r, "h2", "Ranked articles");
+    add(r, "h2", "Ranked dispatches");
     if (!j.hits.length) add(r, "p", "No matching articles.");
     j.hits.forEach((h, i) => {
       const d = add(r, "article", undefined, "hit");
-      add(
-        d,
-        "div",
-        `${i + 1} · ID ${h.id} · ${h.date} · score ${(h.score || 0).toFixed(4)}`,
-        "meta",
-      );
+      const bd = add(d, "div", undefined, "badge"),
+        dt = new Date((h.date || "").slice(0, 10) + "T00:00:00Z");
+      add(bd, "span", isNaN(dt) ? "–" : String(dt.getUTCDate()), "d");
+      add(bd, "span", isNaN(dt) ? "" : dt.toLocaleString("en", { month: "short", timeZone: "UTC" }), "m");
+      add(bd, "span", "#" + (i + 1), "r");
+      const mt = add(d, "div", undefined, "meta");
+      add(mt, "span", `ID ${h.id} · ${(h.date || "").slice(0, 10)}`);
+      const sc = add(mt, "span", undefined, "bar-score"),
+        bar = add(sc, "i");
+      add(bar, "b").style.width = Math.max(2, Math.min(100, (h.score || 0) * 100)) + "%";
+      add(sc, "span", (h.score || 0).toFixed(3));
       add(d, "h3", h.title || "(Untitled article)");
       add(d, "p", h.content?.slice(0, 420) || "Title-only article");
       if (h.content?.length > 420) {
@@ -93,17 +98,15 @@ async function search() {
         add(det, "summary", "Full text");
         add(det, "p", h.content);
       }
-      add(
-        d,
-        "div",
-        `Location: ${h.geopoint_source} ${h.geopoint ? `(${h.geopoint.lat.toFixed(2)}, ${h.geopoint.lon.toFixed(2)})` : ""}`,
-        "meta",
-      );
+      if (h.geopoint)
+        add(mt, "span", `${h.geopoint_source} · ${h.geopoint.lat.toFixed(1)}, ${h.geopoint.lon.toFixed(1)}`);
+      const tg = add(d, "div", undefined, "tags");
       for (const t of (h.temporal_expressions || []).slice(0, 5))
-        add(d, "span", `${t.text} → ${t.value}`, "tag");
-      for (const g of (h.georeferences || []).slice(0, 5))
-        add(d, "span", g.name, "tag");
+        add(tg, "span", `${t.text} → ${t.value}`, "tag time");
+      for (const g of [...new Map((h.georeferences || []).map((x) => [x.name, x])).values()].slice(0, 5))
+        add(tg, "span", g.name, "tag geo");
     });
+    if (j.hits.length) add(r, "div", "- 30 -", "endmark");
   } catch (e) {
     fail(id, e);
   }
@@ -126,7 +129,7 @@ async function places() {
     const j = await api("/analytics/places");
     if (!finish(id, "Top 10 · distinct article counts")) return;
     const p = $("results");
-    add(p, "h2", "Geographic mentions");
+    add(p, "h2", "Where the wire looked");
     const m = add(p, "div");
     m.id = "map";
     if (window.L) {
@@ -140,8 +143,10 @@ async function places() {
           const label = node("span", `${b.name}: ${b.documents}`);
           L.circleMarker([b.location.lat, b.location.lon], {
             radius: Math.min(22, 5 + Math.log1p(b.documents)),
-            color: "#087c81",
-            fillOpacity: 0.65,
+            color: "#131313",
+            fillColor: "#e03a1e",
+            weight: 1.5,
+            fillOpacity: 0.8,
           })
             .addTo(map)
             .bindPopup(label);
@@ -166,7 +171,7 @@ async function timeline() {
     const j = await api("/analytics/timeline?" + qs());
     if (!finish(id, j.filter_policy)) return;
     const p = $("results");
-    add(p, "h2", "Articles per day");
+    add(p, "h2", "Dispatches per day");
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", "0 0 900 300");
     svg.setAttribute("class", "chart");
@@ -180,13 +185,13 @@ async function timeline() {
     }
     for (let i = 0; i <= 4; i++) {
       const y = 260 - i * 55;
-      draw("line", { x1: 55, x2: 880, y1: y, y2: y, stroke: "#dce6e7" });
+      draw("line", { x1: 55, x2: 880, y1: y, y2: y, stroke: "#c9c3b3" });
       draw("text", {
         x: 50,
         y: y + 4,
         "text-anchor": "end",
         "font-size": 12,
-        fill: "#52707b",
+        fill: "#6a655a",
       }).textContent = Math.round((max * i) / 4);
     }
     const pts = j.days
@@ -198,7 +203,7 @@ async function timeline() {
     draw("polyline", {
       points: pts,
       fill: "none",
-      stroke: "#087c81",
+      stroke: "#131313",
       "stroke-width": 2,
     });
     [0, Math.floor(j.days.length / 2), j.days.length - 1].forEach((i, k) => {
@@ -208,7 +213,7 @@ async function timeline() {
           y: 282,
           "text-anchor": ["start", "middle", "end"][k],
           "font-size": 12,
-          fill: "#52707b",
+          fill: "#6a655a",
         }).textContent = j.days[i].date;
     });
     add(
@@ -231,6 +236,7 @@ $("places").onclick = places;
 ex.forEach((v, i) => {
   const b = add($("examples"), "button", `Q${i + 1}`, "secondary example");
   b.type = "button";
+  b.title = v.filter(Boolean).join(" | ");
   b.onclick = () => {
     ["text", "temporal", "place"].forEach((k, n) => ($(k).value = v[n]));
     search();
@@ -266,9 +272,29 @@ api("/health")
   .then(
     (j) =>
       ($("health").textContent =
-        `${j.documents.toLocaleString()} indexed articles`),
+        `${j.documents.toLocaleString()} dispatches online`),
   )
   .catch(
     (e) =>
       ($("health").textContent = "Index not available: run the indexer first."),
   );
+
+(function () {
+  const el = $("typed");
+  if (!el) return;
+  const lines = ex.map((v) => v.filter(Boolean).join("  |  "));
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    el.textContent = lines[1];
+    return;
+  }
+  let i = 1, k = 0, dir = 1;
+  (function tick() {
+    const t = lines[i];
+    k += dir;
+    el.textContent = t.slice(0, k);
+    let wait = dir > 0 ? 55 : 22;
+    if (k >= t.length) { dir = -1; wait = 1800; }
+    else if (k <= 0) { dir = 1; i = (i + 1) % lines.length; wait = 400; }
+    setTimeout(tick, wait);
+  })();
+})();
