@@ -1,10 +1,12 @@
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from .config import ROOT, INDEX, client
 from . import search as engine
 
 # Create the web API.
 app = FastAPI(title='Reuters Spatio-Temporal Search', version='1.0')
+app.mount('/static', StaticFiles(directory=ROOT / 'web'), name='static')
 
 
 # Run a search function and return a clear HTTP error if it fails.
