@@ -1,0 +1,8 @@
+{
+  "lexical": 0.4,
+  "semantic": 0.3,
+  "temporal": 0.15,
+  "spatial": 0.15,
+  "days": 3.0,
+  "km": 250.0
+}

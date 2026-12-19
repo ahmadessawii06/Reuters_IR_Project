@@ -1,106 +1,91 @@
-## Windows Setup and Run
+# Smart Spatio-Temporal Document Retrieval (Reuters-21578)
 
-### Requirements
+Search engine over the Reuters-21578 news collection (21,578 articles, Feb-Oct 1987).
+It combines Elasticsearch BM25, semantic vectors, and date/place understanding:
+dates and places are extracted from the articles and from the query, and used for ranking.
 
-- Windows
-- Git
-- Internet connection for initial downloads
-- Elasticsearch 8.17.4 (Windows ZIP)
+Team: Ahmad, Waseem, Mojahed.
 
-### Get the Reuters dataset
+## Quick start (Windows PowerShell)
 
-The repository excludes local datasets. Before running the parser or tests,
-copy the course-provided archive to `data/data-project-IR.zip`.
-Ask a teammate or use the course download if it is not already on your computer.
-Keep the ZIP intact. See `data/README.md` for the expected layout.
+Requirements: Windows, Git, internet for the first run, at least 10 GB free disk space
+(Elasticsearch stops allocating shards when the disk is almost full).
 
-Check the file from PowerShell
+1. Put the course archive at `data\data-project-IR.zip` (keep it zipped).
+2. From the project root:
 
 ```powershell
-Test-Path .\data\data-project-IR.zip
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\run.ps1
 ```
 
-The result should be `True`. The setup script installs dependencies and models;
-it does not download the course dataset.
+`run.ps1` does everything: installs Python and dependencies (first time), downloads
+and starts Elasticsearch 8.17.4, parses the data, runs the tests, indexes the
+21,578 documents, and starts the website at http://127.0.0.1:8000.
 
-### 1. Install Python and dependencies
+Individual steps:
 
-Run from the project root:
+| Command | What it does |
+|---|---|
+| `.\run.ps1 setup` | Python 3.12 venv, dependencies, spaCy and embedding models |
+| `.\run.ps1 es` | Download (first time) and start Elasticsearch on port 9200 |
+| `.\run.ps1 index` | Parse, test, and index (skipped if the index is complete; `-Force` to rebuild) |
+| `.\run.ps1 api` | Start the website and API on port 8000 |
+| `.\run.ps1 stop` | Stop Elasticsearch |
+
+Check the index: `Invoke-RestMethod http://127.0.0.1:9200/reuters21578/_count` (expected 21578).
+
+## Method
+
+- **Parsing** (`ir/parser.py`): SGML files to JSON documents (title, body, dateline, PLACES, topics, authors).
+- **Dates** (`ir/temporal.py`): regex plus spaCy DATE entities, resolved against the publication date
+  (e.g. "last week", "March 5").
+- **Places** (`ir/geo.py`): spaCy entities matched against an offline GeoNames gazetteer, with
+  ambiguity handling (e.g. Salvador, Georgia). Documents get a `geopoint` (dateline, country centroid, or body).
+- **Index** (`mapping.json`, `ir/indexer.py`): strict mapping, BM25 text fields, 384-d embeddings
+  (`all-MiniLM-L6-v2`), date ranges, geo points.
+- **Ranking** (`ir/search.py`), via `script_score`: lexical (saturated BM25) + semantic (cosine) +
+  temporal (Gaussian decay from the query interval) + spatial (Gaussian decay on distance).
+  Weights are normalised over the signals that are active in the query.
+  Variants: A = BM25, B = BM25 + semantic, C = BM25 + time + place, D = all four.
+- **Website/API** (`ir/api.py`, `web/index.html`): search, autocomplete, place statistics, timeline.
+
+## Evaluation
+
+Results and judgments are in `evaluation/`.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\setup.ps1
+python -m ir.evaluate extract-prepare   # geo metrics + temporal annotation sample
+python -m ir.evaluate temporal-score    # after filling outputs\temporal_gold.json
+python -m ir.evaluate train-pool        # pools for the training queries
+python -m ir.judge_export train         # adds text columns to outputs\train_judgments.csv
+python -m ir.evaluate train-score       # picks weights, writes outputs\chosen_weights.json
+python -m ir.evaluate test-pool
+python -m ir.judge_export test
+python -m ir.evaluate test-score        # variants A-D on the test queries
+python -m ir.evaluate demo              # writes outputs\demo_results.json
 ```
 
-This prepares Python 3.12.10, the virtual environment,
-dependencies and NLP models.
+Judgments use graded relevance 0/1/2 (2 = text, time and place all match).
+Metrics: P@10 (relevant = grade >= 1), pooled MAP@20, nDCG@10.
 
-### 2. Install Elasticsearch
+Note on the collection: it has no documents in May, July, August or September 1987
+(see the report), so queries were chosen from months that exist.
 
-Download Elasticsearch 8.17.4 Windows ZIP:
-
-https://www.elastic.co/downloads/past-releases/elasticsearch-8-17-4
-
-Extract the ZIP inside the project root.
-
-Expected path:
-
-elasticsearch-8.17.4\bin\elasticsearch.bat
-
-### 3. Start Elasticsearch
-
-In Terminal 1:
+## Tests
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\start-elasticsearch.ps1 -EsHome ".\elasticsearch-8.17.4"
-```
-
-Keep this terminal open.
-
-### 4. Verify Elasticsearch
-
-In Terminal 2:
-
-```powershell
-Invoke-RestMethod http://127.0.0.1:9200
-```
-
-### 5. Prepare the project
-
-Activate the virtual environment:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-For the first run:
-
-```powershell
-python -m ir.parser
 python -m pytest -q
-python -m ir.indexer
+$env:IR_LIVE_TESTS = "1"; python -m pytest tests\test_live_search.py   # needs Elasticsearch running
 ```
 
-Indexing may take time.
+## Sharing the enriched data
 
-Verify the document count:
+Enrichment (NER, geocoding, embeddings) takes about an hour. After one teammate runs it,
+`outputs\enriched.jsonl` can be copied to other machines, which then only run
+`.\run.ps1 setup`, `.\run.ps1 es`, and `python -m ir.indexer --reuse-enriched`.
 
-```powershell
-Invoke-RestMethod http://127.0.0.1:9200/reuters21578/_count
-```
+## AI assistance
 
-Expected count: 21578.
-
-### 6. Start the website
-
-```powershell
-python -m uvicorn ir.api:app --host 127.0.0.1 --port 8000
-```
-
-Open http://127.0.0.1:8000
-
-### Subsequent runs
-
-Start Elasticsearch, activate the environment,
-and start Uvicorn.
-
-Repeat indexing only if the index is missing or needs rebuilding.
+Claude (Anthropic) was used for code review, the operational scripts, and first-pass relevance
+judgments and temporal annotations. The team reviewed this output; see the report for details.
