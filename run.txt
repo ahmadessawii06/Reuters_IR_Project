@@ -1,0 +1,9 @@
+to run setup: Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass .\run.ps1 setup
+
+to run indexer: Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass .\run.ps1 index
+
+to run website: Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass .\run.ps1 api
+
+to check the count: Invoke-RestMethod http://127.0.0.1:9200/reuters21578/_count
+
+to validate the indexer done u must see : Indexed=21578, failed=0, count=21578
