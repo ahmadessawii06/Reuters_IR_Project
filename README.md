@@ -2,9 +2,9 @@
 
 <img src="docs/images/banner.png" alt="Ask the Wire banner" width="100%">
 
-# 📰 Ask the Wire — Smart Spatio-Temporal Document Retrieval
+# 📰 Ask the Wire
 
-**Search 21,578 Reuters news articles by *what*, *when* and *where*.**
+**Smart Spatio-Temporal Document Retrieval over Reuters-21578**
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![Elasticsearch](https://img.shields.io/badge/Elasticsearch-8.17-005571?style=for-the-badge&logo=elasticsearch&logoColor=white)
@@ -12,13 +12,13 @@
 ![spaCy](https://img.shields.io/badge/spaCy-3.8-09A3D5?style=for-the-badge&logo=spacy&logoColor=white)
 ![SBERT](https://img.shields.io/badge/MiniLM-384--d-FF6F00?style=for-the-badge)
 
-*An-Najah National University · Information Retrieval · Supervisor: Dr. Hamed Abdelhaq*
+An-Najah National University · Information Retrieval · Supervisor: Dr. Hamed Abdelhaq
 
 </div>
 
-| Articles | Date range | Signals | Embedding | Test queries | Best nDCG@10 |
-|:---:|:---:|:---:|:---:|:---:|:---:|
-| **21,578** | **Feb–Oct 1987** | **4** | **384-d** | **15** | **0.707** |
+| Articles | Date range | Signals | Embedding | Test queries | Date F1 | Best nDCG@10 |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **21,578** | **Feb–Oct 1987** | **4** | **384-d** | **15** | **0.798** | **0.707** |
 
 ---
 
@@ -48,17 +48,17 @@ Three boxes: **What**, **When**, **Where**. A date or a place alone works too.
 | Months with no articles | May, July, August, September (February has only the 26th) |
 | Place of an article | dateline 84.6% · PLACES centroid 4.0% · body 2.2% · none 9.1% |
 
-> 🔎 The month gaps were recounted from the raw files with an independent script. Test queries therefore use months that exist.
+> 🔎 Month gaps were recounted from the raw files, so test queries use months that exist.
 
 ---
 
 ## ✨ Key Features
 
-- 🔤 **Hybrid ranking:** BM25 + semantic similarity + time decay + place decay in one score.
-- 🕒 **Time understanding:** finds dates in text and in the query (“last week”, “March 5”) and resolves them against the publication date.
-- 📍 **Place understanding:** spaCy entities matched to an offline GeoNames gazetteer, with ambiguity handling (e.g. Georgia).
-- ⌨️ **Typo-tolerant autocomplete:** titles stored as edge n-grams, so `cocao` still finds BAHIA COCOA REVIEW.
-- 📈 **Analytics:** timeline of matching articles, and top places compared with the original Reuters tags.
+- 🔤 **Hybrid ranking:** BM25 + meaning + time decay + place decay in one score.
+- 🕒 **Time:** finds dates in text and queries (“last week”) and resolves them to real dates.
+- 📍 **Place:** spaCy entities matched to an offline GeoNames gazetteer, with ambiguity handling.
+- ⌨️ **Autocomplete:** typo-tolerant, so `cocao` still finds BAHIA COCOA REVIEW.
+- 📈 **Analytics:** timeline of matching articles, and top places versus the Reuters tags.
 - ♻️ **Reproducible:** one script builds everything.
 
 ---
@@ -170,10 +170,10 @@ Reuters_IR_Project/
 
 ## ⚠️ Limitations
 
-- Only **15 test queries** and 3 training queries, with no significance test. Numbers are descriptive.
-- Relevance grades and date annotations were **first drafted with an AI assistant**, then reviewed by us. There was no double annotation.
-- Dates extracted from text are stored and shown, but **ranking uses the publication date only**.
-- The timeline uses a hard 500 km place filter, so some queries return an empty timeline.
+- Only 15 test and 3 training queries, no significance test: numbers are descriptive.
+- Grades and date annotations were AI-drafted, then reviewed by us. No double annotation.
+- Extracted dates are stored and shown, but ranking uses the publication date only.
+- The timeline uses a hard 500 km place filter, so some queries give an empty timeline.
 - Place recall is 0.482: Reuters tags name countries, datelines name cities.
 - Embeddings read about 256 word pieces, so the end of long articles (≈12%) is not seen.
 
@@ -194,6 +194,18 @@ Claude (Anthropic) helped write and review code, write the operational scripts, 
 | **Ahmad Essawii** | Team leader · data and NLP | [@ahmadessawii06](https://github.com/ahmadessawii06) | `ahmad/data-nlp` |
 | **Waseem Ibrahim** | Index and mapping | [@wwaseemmohammed](https://github.com/wwaseemmohammed) | `waseem/indexing` |
 | **Mojahed Al-kayyal** | Search, API and web | [@mojahedkayyal](https://github.com/mojahedkayyal) | `mojahed/search` |
+
+---
+
+## 🌱 Help Ask the Wire Grow
+
+Found Ask the Wire useful? A ⭐ helps others discover it and tells us to keep building.
+
+- ⭐ [Star the repo](https://github.com/ahmadessawii06/Reuters_IR_Project)
+- 🐛 [Report a bug or suggest a feature](https://github.com/ahmadessawii06/Reuters_IR_Project/issues)
+- 🔧 [Open a pull request](https://github.com/ahmadessawii06/Reuters_IR_Project/pulls)
+
+*Ask a question. Find the date. Find the place.*
 
 <div align="center">
 
