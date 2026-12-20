@@ -39,8 +39,13 @@ function clearSuggestions() {
   ++suggestionVersion;
   $("suggest").replaceChildren();
 }
-function start() {
+function start(view) {
   clearSuggestions();
+  for (const b of document.querySelectorAll(".controls button")) {
+    const on = b.id === view;
+    b.classList.toggle("active", on);
+    if (b.classList.contains("ghost") || b.classList.contains("go")) b.setAttribute("aria-pressed", String(on));
+  }
   const id = ++current;
   $("status").className = "status";
   $("status").textContent = "Loading…";
@@ -65,7 +70,7 @@ function fail(id, e) {
   }
 }
 async function search() {
-  const id = start();
+  const id = start("search");
   try {
     const j = await api("/search?" + qs());
     if (
@@ -124,7 +129,7 @@ function table(p, title, rows) {
   });
 }
 async function places() {
-  const id = start();
+  const id = start("places");
   try {
     const j = await api("/analytics/places");
     if (!finish(id, "Top 10 · distinct article counts")) return;
@@ -166,7 +171,7 @@ async function places() {
   }
 }
 async function heatmap() {
-  const id = start();
+  const id = start("heatmap");
   try {
     const j = await api("/analytics/heatmap?precision=2");
     if (!finish(id, "Articles per geohash cell, precision 2")) return;
@@ -200,7 +205,7 @@ async function heatmap() {
   }
 }
 async function timeline() {
-  const id = start();
+  const id = start("timeline");
   try {
     const j = await api("/analytics/timeline?" + qs());
     if (!finish(id, j.filter_policy)) return;

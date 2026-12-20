@@ -67,6 +67,7 @@ button{font:700 13px var(--mono);letter-spacing:.08em;text-transform:uppercase;c
 button.go{background:var(--ink);color:var(--paper);box-shadow:4px 4px 0 var(--sig)}
 button.go:hover{background:var(--sig);box-shadow:4px 4px 0 var(--ink)}
 button.ghost:hover{background:var(--ink);color:var(--paper)}
+button.ghost.active{background:var(--paper);color:var(--ink);border-width:2.5px;box-shadow:inset 0 -5px 0 var(--sig)}
 button:active{transform:translate(2px,2px);box-shadow:none}
 button:focus-visible,summary:focus-visible{outline:3px solid var(--sig);outline-offset:2px}
 .examples-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 22px;border-top:1.5px solid var(--ink);font:400 12px var(--mono)}
