@@ -44,7 +44,8 @@ function start(view) {
   for (const b of document.querySelectorAll(".controls button")) {
     const on = b.id === view;
     b.classList.toggle("active", on);
-    if (b.classList.contains("ghost") || b.classList.contains("go")) b.setAttribute("aria-pressed", String(on));
+    if (b.classList.contains("ghost") || b.classList.contains("go"))
+      b.setAttribute("aria-pressed", String(on));
   }
   const id = ++current;
   $("status").className = "status";
@@ -88,13 +89,21 @@ async function search() {
       const bd = add(d, "div", undefined, "badge"),
         dt = new Date((h.date || "").slice(0, 10) + "T00:00:00Z");
       add(bd, "span", isNaN(dt) ? "–" : String(dt.getUTCDate()), "d");
-      add(bd, "span", isNaN(dt) ? "" : dt.toLocaleString("en", { month: "short", timeZone: "UTC" }), "m");
+      add(
+        bd,
+        "span",
+        isNaN(dt)
+          ? ""
+          : dt.toLocaleString("en", { month: "short", timeZone: "UTC" }),
+        "m",
+      );
       add(bd, "span", "#" + (i + 1), "r");
       const mt = add(d, "div", undefined, "meta");
       add(mt, "span", `ID ${h.id} · ${(h.date || "").slice(0, 10)}`);
       const sc = add(mt, "span", undefined, "bar-score"),
         bar = add(sc, "i");
-      add(bar, "b").style.width = Math.max(2, Math.min(100, (h.score || 0) * 100)) + "%";
+      add(bar, "b").style.width =
+        Math.max(2, Math.min(100, (h.score || 0) * 100)) + "%";
       add(sc, "span", (h.score || 0).toFixed(3));
       add(d, "h3", h.title || "(Untitled article)");
       add(d, "p", h.content?.slice(0, 420) || "Title-only article");
@@ -104,11 +113,17 @@ async function search() {
         add(det, "p", h.content);
       }
       if (h.geopoint)
-        add(mt, "span", `${h.geopoint_source} · ${h.geopoint.lat.toFixed(1)}, ${h.geopoint.lon.toFixed(1)}`);
+        add(
+          mt,
+          "span",
+          `${h.geopoint_source} · ${h.geopoint.lat.toFixed(1)}, ${h.geopoint.lon.toFixed(1)}`,
+        );
       const tg = add(d, "div", undefined, "tags");
       for (const t of (h.temporal_expressions || []).slice(0, 5))
         add(tg, "span", `${t.text} → ${t.value}`, "tag time");
-      for (const g of [...new Map((h.georeferences || []).map((x) => [x.name, x])).values()].slice(0, 5))
+      for (const g of [
+        ...new Map((h.georeferences || []).map((x) => [x.name, x])).values(),
+      ].slice(0, 5))
         add(tg, "span", g.name, "tag geo");
     });
     if (j.hits.length) add(r, "div", "- 30 -", "endmark");
@@ -334,14 +349,22 @@ api("/health")
     el.textContent = lines[1];
     return;
   }
-  let i = 1, k = 0, dir = 1;
+  let i = 1,
+    k = 0,
+    dir = 1;
   (function tick() {
     const t = lines[i];
     k += dir;
     el.textContent = t.slice(0, k);
     let wait = dir > 0 ? 55 : 22;
-    if (k >= t.length) { dir = -1; wait = 1800; }
-    else if (k <= 0) { dir = 1; i = (i + 1) % lines.length; wait = 400; }
+    if (k >= t.length) {
+      dir = -1;
+      wait = 1800;
+    } else if (k <= 0) {
+      dir = 1;
+      i = (i + 1) % lines.length;
+      wait = 400;
+    }
     setTimeout(tick, wait);
   })();
 })();
