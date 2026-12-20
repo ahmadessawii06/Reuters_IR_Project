@@ -1,106 +1,204 @@
-# Smart Spatio-Temporal Document Retrieval (Reuters-21578)
+<div align="center">
 
-Search engine over the Reuters-21578 news collection (21,578 articles, Feb-Oct 1987).
-It combines Elasticsearch BM25, semantic vectors, and date/place understanding:
-dates and places are extracted from the articles and from the query, and used for ranking.
+<img src="docs/images/banner.png" alt="Ask the Wire banner" width="100%">
 
-Team: Ahmad, Waseem, Mojahed.
+# 📰 Ask the Wire — Smart Spatio-Temporal Document Retrieval
 
-## Quick start (Windows PowerShell)
+**Search 21,578 Reuters news articles by *what*, *when* and *where*.**
 
-Requirements: Windows, Git, internet for the first run, at least 10 GB free disk space
-(Elasticsearch stops allocating shards when the disk is almost full).
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Elasticsearch](https://img.shields.io/badge/Elasticsearch-8.17-005571?style=for-the-badge&logo=elasticsearch&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![spaCy](https://img.shields.io/badge/spaCy-3.8-09A3D5?style=for-the-badge&logo=spacy&logoColor=white)
+![SBERT](https://img.shields.io/badge/MiniLM-384--d-FF6F00?style=for-the-badge)
 
-**Important:** keep the project in a short English path that is not inside OneDrive,
-for example `C:\IR\Reuters_IR_Project`. Elasticsearch failed to start from a OneDrive folder
-whose path contained Arabic letters.
+*An-Najah National University · Information Retrieval · Supervisor: Dr. Hamed Abdelhaq*
 
-1. Put the course archive at `data\data-project-IR.zip` (keep it zipped).
-2. From the project root:
+</div>
+
+| Articles | Date range | Signals | Embedding | Test queries | Best nDCG@10 |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| **21,578** | **Feb–Oct 1987** | **4** | **384-d** | **15** | **0.707** |
+
+---
+
+## 🎯 The Problem
+
+A keyword engine matches words only. It cannot answer *“oil prices OPEC, last week of March 1987, near the Persian Gulf”*, because it ignores the **date** and the **place**.
+
+Ask the Wire understands all three parts of a query and ranks articles by them together.
+
+---
+
+## 🖥️ The Interface
+
+Three boxes: **What**, **When**, **Where**. A date or a place alone works too.
+
+<img src="docs/images/interface.png" alt="Ask the Wire search page" width="100%">
+
+---
+
+## 📊 Dataset
+
+| | |
+|---|---|
+| Collection | Reuters-21578, 22 SGML files, latin-1 encoding |
+| Articles | 21,578 (all unique) |
+| Empty body | 1,799 (kept in the index) |
+| Months with no articles | May, July, August, September (February has only the 26th) |
+| Place of an article | dateline 84.6% · PLACES centroid 4.0% · body 2.2% · none 9.1% |
+
+> 🔎 The month gaps were recounted from the raw files with an independent script. Test queries therefore use months that exist.
+
+---
+
+## ✨ Key Features
+
+- 🔤 **Hybrid ranking:** BM25 + semantic similarity + time decay + place decay in one score.
+- 🕒 **Time understanding:** finds dates in text and in the query (“last week”, “March 5”) and resolves them against the publication date.
+- 📍 **Place understanding:** spaCy entities matched to an offline GeoNames gazetteer, with ambiguity handling (e.g. Georgia).
+- ⌨️ **Typo-tolerant autocomplete:** titles stored as edge n-grams, so `cocao` still finds BAHIA COCOA REVIEW.
+- 📈 **Analytics:** timeline of matching articles, and top places compared with the original Reuters tags.
+- ♻️ **Reproducible:** one script builds everything.
+
+---
+
+## ⚙️ How It Works
+
+```
+SGML files → Parse → Enrich (dates, places, vectors) → Elasticsearch → FastAPI search → Web page
+```
+
+| Stage | File | Owner |
+|---|---|---|
+| Parse | `ir/parser.py` | Ahmad |
+| Dates | `ir/temporal.py` | Ahmad |
+| Places | `ir/geo.py` | Ahmad |
+| Mapping and settings | `mapping.json`, `ir/config.py` | Waseem |
+| Indexing | `ir/indexer.py` | Waseem |
+| Search and ranking | `ir/search.py` | Mojahed |
+| API and website | `ir/api.py`, `web/` | Mojahed |
+
+The same extractors run on the **articles** when indexing and on the **query** when searching.
+
+### Ranking
+
+```
+score = wL·BM25/(BM25+5) + wS·(cos+1)/2 + wT·exp(-½(Δdays/3)²) + wG·exp(-½(Δkm/250)²)
+```
+
+Weights are re-normalised over the signals the query actually uses. Final weights (set W6): **0.40 / 0.30 / 0.15 / 0.15**, time scale 3 days, place scale 250 km.
+
+Variants evaluated: **A** BM25 · **B** + semantic · **C** + time and place · **D** all four.
+
+---
+
+## 🏆 Results
+
+15 test queries, graded relevance 0/1/2.
+
+| Variant | P@10 | nDCG@10 | MAP@20 |
+|---|:---:|:---:|:---:|
+| A — BM25 | 0.653 | 0.485 | 0.377 |
+| B — + semantic | **0.747** | 0.605 | **0.507** |
+| C — + time, place | 0.580 | 0.594 | 0.343 |
+| **D — all four** | 0.707 | **0.707** | 0.396 |
+
+| Extraction | Score |
+|---|:---:|
+| Date detection F1 (50 articles) | 0.798 |
+| Date normalisation F1 | 0.728 |
+| Place F1 (500 articles) | 0.558 |
+
+### 🤔 Why isn’t D best everywhere?
+
+D has the best nDCG@10 and B has the best P@10 and MAP. Time and place improve the top of the ranking, but B, C and D score every document, so an article with none of the query words can still be returned. Without Q5 (no text part) D still leads: 0.686 against 0.520.
+
+---
+
+## 🚀 Getting Started
+
+**Requirements:** Windows, Git, internet for the first run, 10 GB free disk.
 
 ```powershell
+git clone https://github.com/ahmadessawii06/Reuters_IR_Project.git
+cd Reuters_IR_Project
+# put the course archive at data\data-project-IR.zip (keep it zipped)
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\run.ps1
 ```
 
-`run.ps1` does everything: installs Python and dependencies (first time), downloads
-and starts Elasticsearch 8.17.4, parses the data, runs the tests, indexes the
-21,578 documents, and starts the website at http://127.0.0.1:8000.
-
-Individual steps:
+`run.ps1` installs dependencies, starts Elasticsearch 8.17.4, parses the data, runs the tests, indexes 21,578 documents and starts the website at **http://127.0.0.1:8000**.
 
 | Command | What it does |
 |---|---|
-| `.\run.ps1 setup` | Python 3.12 venv, dependencies, spaCy and embedding models |
-| `.\run.ps1 es` | Download (first time) and start Elasticsearch on port 9200 |
-| `.\run.ps1 index` | Parse, test, and index (skipped if the index is complete; `-Force` to rebuild) |
+| `.\run.ps1 setup` | Python venv, dependencies, spaCy and embedding models |
+| `.\run.ps1 es` | Download and start Elasticsearch on port 9200 |
+| `.\run.ps1 index` | Parse, test and index (`-Force` to rebuild) |
 | `.\run.ps1 api` | Start the website and API on port 8000 |
 | `.\run.ps1 stop` | Stop Elasticsearch |
 
-Check the index: `Invoke-RestMethod http://127.0.0.1:9200/reuters21578/_count` (expected 21578).
+Check the index: `Invoke-RestMethod http://127.0.0.1:9200/reuters21578/_count` → `21578`
 
-## Method
+> ⏱️ Enrichment takes about an hour. Copy `outputs\enriched.jsonl` from a teammate and run `python -m ir.indexer --reuse-enriched` to skip it.
 
-- **Parsing** (`ir/parser.py`): SGML files to JSON documents (title, body, dateline, PLACES, topics, authors).
-- **Dates** (`ir/temporal.py`): regex plus spaCy DATE entities, resolved against the publication date
-  (e.g. "last week", "March 5").
-- **Places** (`ir/geo.py`): spaCy entities matched against an offline GeoNames gazetteer, with
-  ambiguity handling (e.g. Salvador, Georgia). Documents get a `geopoint` (dateline, country centroid, or body).
-- **Index** (`mapping.json`, `ir/indexer.py`): strict mapping, BM25 text fields, 384-d embeddings
-  (`all-MiniLM-L6-v2`), date ranges, geo points.
-- **Ranking** (`ir/search.py`), via `script_score`: lexical (saturated BM25) + semantic (cosine) +
-  temporal (Gaussian decay from the query interval) + spatial (Gaussian decay on distance).
-  Weights are normalised over the signals that are active in the query.
-  Variants: A = BM25, B = BM25 + semantic, C = BM25 + time + place, D = all four.
-- **Website/API** (`ir/api.py`, `web/index.html`): search, autocomplete, place statistics, timeline.
+---
 
-## Evaluation
+## 📁 Project Structure
 
-Results and judgments are in `evaluation/`.
-
-```powershell
-python -m ir.evaluate extract-prepare   # geo metrics + temporal annotation sample
-python -m ir.evaluate temporal-score    # after filling outputs\temporal_gold.json
-python -m ir.evaluate train-pool        # pools for the training queries
-python -m ir.judge_export train         # adds text columns to outputs\train_judgments.csv
-python -m ir.evaluate train-score       # picks weights, writes outputs\chosen_weights.json
-python -m ir.evaluate test-pool
-python -m ir.judge_export test
-python -m ir.evaluate test-score        # variants A-D on the test queries
-python -m ir.evaluate demo              # writes outputs\demo_results.json
+```
+Reuters_IR_Project/
+├── ir/
+│   ├── parser.py        # SGML to documents
+│   ├── temporal.py      # dates in text and queries
+│   ├── geo.py           # places and geopoint
+│   ├── config.py        # settings
+│   ├── indexer.py       # build the index
+│   ├── search.py        # ranking and analytics
+│   ├── api.py           # FastAPI endpoints
+│   ├── evaluate.py      # metrics and evaluation
+│   └── judge_export.py  # judgment sheets
+├── mapping.json         # strict Elasticsearch mapping
+├── web/                 # search page
+├── tests/               # unit and live tests
+├── evaluation/          # judgments, runs, metrics
+├── run.ps1 · setup.ps1  # one-command setup
+└── requirements*.txt
 ```
 
-Judgments use graded relevance 0/1/2 (2 = text, time and place all match).
-Metrics: P@10 (relevant = grade >= 1), pooled MAP@20, nDCG@10.
+---
 
-Note on the collection: it has no documents in May, July, August or September 1987
-(see the report), so queries were chosen from months that exist.
+## ⚠️ Limitations
 
-## Tests
+- Only **15 test queries** and 3 training queries, with no significance test. Numbers are descriptive.
+- Relevance grades and date annotations were **first drafted with an AI assistant**, then reviewed by us. There was no double annotation.
+- Dates extracted from text are stored and shown, but **ranking uses the publication date only**.
+- The timeline uses a hard 500 km place filter, so some queries return an empty timeline.
+- Place recall is 0.482: Reuters tags name countries, datelines name cities.
+- Embeddings read about 256 word pieces, so the end of long articles (≈12%) is not seen.
 
-```powershell
-python -m pytest -q
-$env:IR_LIVE_TESTS = "1"; python -m pytest tests\test_live_search.py   # needs Elasticsearch running
-```
+**Next:** require a text match first, then boost by time and place; entity linking for ambiguous place names.
 
-## Faster start with the pre-computed enrichment (optional)
+---
 
-Enrichment (NER, geocoding, embeddings) takes about an hour. If you already have the file
-`outputs\enriched.jsonl` (about 213 MB, too large for GitHub), copy it into the project's
-`outputs` folder and run these commands, each on its own line:
+## 🤖 AI Assistance
 
-```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\run.ps1 setup
-.\run.ps1 es
-.\.venv\Scripts\Activate.ps1
-python -m ir.indexer --reuse-enriched
-.\run.ps1 api
-```
+Claude (Anthropic) helped write and review code, write the operational scripts, and draft first-pass relevance judgments and date annotations. The team reviewed all of it and can explain every module.
 
-Without the file, `.\run.ps1` builds everything from the raw data (slower).
+---
 
-## AI assistance
+## 👥 Meet the Developers
 
-Claude (Anthropic) was used for code review, the operational scripts, and first-pass relevance
-judgments and temporal annotations. The team reviewed this output; see the report for details.
+| | Role | GitHub | Branch |
+|---|---|---|---|
+| **Ahmad Essawii** | Team leader · data and NLP | [@ahmadessawii06](https://github.com/ahmadessawii06) | `ahmad/data-nlp` |
+| **Waseem Ibrahim** | Index and mapping | [@wwaseemmohammed](https://github.com/wwaseemmohammed) | `waseem/indexing` |
+| **Mojahed Al-kayyal** | Search, API and web | [@mojahedkayyal](https://github.com/mojahedkayyal) | `mojahed/search` |
+
+<div align="center">
+
+<img src="docs/images/team.png" alt="The team" width="100%">
+
+*Made at An-Najah National University, Fall 2026–2027.*
+
+</div>
