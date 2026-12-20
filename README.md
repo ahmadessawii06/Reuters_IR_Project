@@ -1,23 +1,7 @@
 <div align="center">
 
-<img src="docs/images/banner.png" alt="Ask the Wire banner" width="100%">
-
-# 📰 Ask the Wire
-
-**Smart Spatio-Temporal Document Retrieval over Reuters-21578**
-
-![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![Elasticsearch](https://img.shields.io/badge/Elasticsearch-8.17-005571?style=for-the-badge&logo=elasticsearch&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?style=for-the-badge&logo=fastapi&logoColor=white)
-![spaCy](https://img.shields.io/badge/spaCy-3.8-09A3D5?style=for-the-badge&logo=spacy&logoColor=white)
-![SBERT](https://img.shields.io/badge/MiniLM-384--d-FF6F00?style=for-the-badge)
-
-An-Najah National University · Information Retrieval · Supervisor: Dr. Hamed Abdelhaq
-
-</div>
-
-| Articles | Date range | Signals | Embedding | Test queries | Date F1 | Best nDCG@10 |
-|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+|     Articles     |       Date range       |   Signals   |    Embedding    | Test queries |     Date F1     |  Best nDCG@10  |
+| :--------------: | :---------------------: | :---------: | :-------------: | :----------: | :-------------: | :-------------: |
 | **21,578** | **Feb–Oct 1987** | **4** | **384-d** | **15** | **0.798** | **0.707** |
 
 ---
@@ -40,13 +24,13 @@ Three boxes: **What**, **When**, **Where**. A date or a place alone works too.
 
 ## 📊 Dataset
 
-| | |
-|---|---|
-| Collection | Reuters-21578, 22 SGML files, latin-1 encoding |
-| Articles | 21,578 (all unique) |
-| Empty body | 1,799 (kept in the index) |
-| Months with no articles | May, July, August, September (February has only the 26th) |
-| Place of an article | dateline 84.6% · PLACES centroid 4.0% · body 2.2% · none 9.1% |
+|                         |                                                                  |
+| ----------------------- | ---------------------------------------------------------------- |
+| Collection              | Reuters-21578, 22 SGML files, latin-1 encoding                   |
+| Articles                | 21,578 (all unique)                                              |
+| Empty body              | 1,799 (kept in the index)                                        |
+| Months with no articles | May, July, August, September (February has only the 26th)        |
+| Place of an article     | dateline 84.6% · PLACES centroid 4.0% · body 2.2% · none 9.1% |
 
 > 🔎 Month gaps were recounted from the raw files, so test queries use months that exist.
 
@@ -69,15 +53,15 @@ Three boxes: **What**, **When**, **Where**. A date or a place alone works too.
 SGML files → Parse → Enrich (dates, places, vectors) → Elasticsearch → FastAPI search → Web page
 ```
 
-| Stage | File | Owner |
-|---|---|---|
-| Parse | `ir/parser.py` | Ahmad |
-| Dates | `ir/temporal.py` | Ahmad |
-| Places | `ir/geo.py` | Ahmad |
-| Mapping and settings | `mapping.json`, `ir/config.py` | Waseem |
-| Indexing | `ir/indexer.py` | Waseem |
-| Search and ranking | `ir/search.py` | Mojahed |
-| API and website | `ir/api.py`, `web/` | Mojahed |
+| Stage                | File                               | Owner   |
+| -------------------- | ---------------------------------- | ------- |
+| Parse                | `ir/parser.py`                   | Ahmad   |
+| Dates                | `ir/temporal.py`                 | Ahmad   |
+| Places               | `ir/geo.py`                      | Ahmad   |
+| Mapping and settings | `mapping.json`, `ir/config.py` | Waseem  |
+| Indexing             | `ir/indexer.py`                  | Waseem  |
+| Search and ranking   | `ir/search.py`                   | Mojahed |
+| API and website      | `ir/api.py`, `web/`            | Mojahed |
 
 The same extractors run on the **articles** when indexing and on the **query** when searching.
 
@@ -97,18 +81,18 @@ Variants evaluated: **A** BM25 · **B** + semantic · **C** + time and place · 
 
 15 test queries, graded relevance 0/1/2.
 
-| Variant | P@10 | nDCG@10 | MAP@20 |
-|---|:---:|:---:|:---:|
-| A — BM25 | 0.653 | 0.485 | 0.377 |
-| B — + semantic | **0.747** | 0.605 | **0.507** |
-| C — + time, place | 0.580 | 0.594 | 0.343 |
-| **D — all four** | 0.707 | **0.707** | 0.396 |
+| Variant                 |      P@10      |     nDCG@10     |     MAP@20     |
+| ----------------------- | :-------------: | :-------------: | :-------------: |
+| A — BM25               |      0.653      |      0.485      |      0.377      |
+| B — + semantic         | **0.747** |      0.605      | **0.507** |
+| C — + time, place      |      0.580      |      0.594      |      0.343      |
+| **D — all four** |      0.707      | **0.707** |      0.396      |
 
-| Extraction | Score |
-|---|:---:|
+| Extraction                      | Score |
+| ------------------------------- | :---: |
 | Date detection F1 (50 articles) | 0.798 |
-| Date normalisation F1 | 0.728 |
-| Place F1 (500 articles) | 0.558 |
+| Date normalisation F1           | 0.728 |
+| Place F1 (500 articles)         | 0.558 |
 
 ### 🤔 Why isn’t D best everywhere?
 
@@ -130,13 +114,13 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 
 `run.ps1` installs dependencies, starts Elasticsearch 8.17.4, parses the data, runs the tests, indexes 21,578 documents and starts the website at **http://127.0.0.1:8000**.
 
-| Command | What it does |
-|---|---|
+| Command             | What it does                                          |
+| ------------------- | ----------------------------------------------------- |
 | `.\run.ps1 setup` | Python venv, dependencies, spaCy and embedding models |
-| `.\run.ps1 es` | Download and start Elasticsearch on port 9200 |
-| `.\run.ps1 index` | Parse, test and index (`-Force` to rebuild) |
-| `.\run.ps1 api` | Start the website and API on port 8000 |
-| `.\run.ps1 stop` | Stop Elasticsearch |
+| `.\run.ps1 es`    | Download and start Elasticsearch on port 9200         |
+| `.\run.ps1 index` | Parse, test and index (`-Force` to rebuild)         |
+| `.\run.ps1 api`   | Start the website and API on port 8000                |
+| `.\run.ps1 stop`  | Stop Elasticsearch                                    |
 
 Check the index: `Invoke-RestMethod http://127.0.0.1:9200/reuters21578/_count` → `21578`
 
@@ -189,11 +173,11 @@ Claude (Anthropic) helped write and review code, write the operational scripts, 
 
 ## 👥 Meet the Developers
 
-| | Role | GitHub | Branch |
-|---|---|---|---|
-| **Ahmad Essawii** | Team leader · data and NLP | [@ahmadessawii06](https://github.com/ahmadessawii06) | `ahmad/data-nlp` |
-| **Waseem Ibrahim** | Index and mapping | [@wwaseemmohammed](https://github.com/wwaseemmohammed) | `waseem/indexing` |
-| **Mojahed Al-kayyal** | Search, API and web | [@mojahedkayyal](https://github.com/mojahedkayyal) | `mojahed/search` |
+|                             | Role                        | GitHub                                                | Branch              |
+| --------------------------- | --------------------------- | ----------------------------------------------------- | ------------------- |
+| **Ahmad Essawii**     | Team leader · data and NLP | [@ahmadessawii06](https://github.com/ahmadessawii06)   | `ahmad/data-nlp`  |
+| **Waseem Ibrahim**    | Index and mapping           | [@wwaseemmohammed](https://github.com/wwaseemmohammed) | `waseem/indexing` |
+| **Mojahed Al-kayyal** | Search, API and web         | [@mojahedkayyal](https://github.com/mojahedkayyal)     | `mojahed/search`  |
 
 ---
 
@@ -208,9 +192,3 @@ Found Ask the Wire useful? A ⭐ helps others discover it and tells us to keep b
 *Ask a question. Find the date. Find the place.*
 
 <div align="center">
-
-<img src="docs/images/team.png" alt="The team" width="100%">
-
-*Made at An-Najah National University, Fall 2026–2027.*
-
-</div>
