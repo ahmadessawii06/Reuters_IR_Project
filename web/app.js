@@ -268,17 +268,24 @@ async function timeline() {
 $("form").addEventListener("submit", (e) => {
   e.preventDefault();
   $("suggest").replaceChildren();
+  clearExamples();
   search();
 });
 $("timeline").onclick = timeline;
 $("places").onclick = places;
 $("heatmap").onclick = heatmap;
+function clearExamples() {
+  for (const e of document.querySelectorAll("button.example.active"))
+    e.classList.remove("active");
+}
 ex.forEach((v, i) => {
   const b = add($("examples"), "button", `Q${i + 1}`, "secondary example");
   b.type = "button";
   b.title = v.filter(Boolean).join(" | ");
   b.onclick = () => {
     ["text", "temporal", "place"].forEach((k, n) => ($(k).value = v[n]));
+    clearExamples();
+    b.classList.add("active");
     search();
   };
 });
