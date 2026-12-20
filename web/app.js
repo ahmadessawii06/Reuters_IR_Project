@@ -165,6 +165,40 @@ async function places() {
     fail(id, e);
   }
 }
+async function heatmap() {
+  const id = start();
+  try {
+    const j = await api("/analytics/heatmap?precision=2");
+    if (!finish(id, "Articles per geohash cell, precision 2")) return;
+    const p = $("results");
+    add(p, "h2", "Where the articles are");
+    const m = add(p, "div");
+    m.id = "map";
+    if (window.L) {
+      map = L.map(m).setView([20, 10], 2);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "© OpenStreetMap contributors",
+      }).addTo(map);
+      const max = Math.max(1, ...j.cells.map((c) => c.documents));
+      j.cells
+        .filter((c) => c.location)
+        .forEach((c) => {
+          L.circleMarker([c.location.lat, c.location.lon], {
+            radius: 6 + 22 * Math.sqrt(c.documents / max),
+            stroke: false,
+            fillColor: "#e03a1e",
+            fillOpacity: 0.15 + 0.6 * Math.sqrt(c.documents / max),
+          })
+            .addTo(map)
+            .bindPopup(`${c.cell}: ${c.documents} articles`);
+        });
+    } else {
+      add(m, "p", "Map library unavailable.");
+    }
+  } catch (e) {
+    fail(id, e);
+  }
+}
 async function timeline() {
   const id = start();
   try {
@@ -233,6 +267,7 @@ $("form").addEventListener("submit", (e) => {
 });
 $("timeline").onclick = timeline;
 $("places").onclick = places;
+$("heatmap").onclick = heatmap;
 ex.forEach((v, i) => {
   const b = add($("examples"), "button", `Q${i + 1}`, "secondary example");
   b.type = "button";

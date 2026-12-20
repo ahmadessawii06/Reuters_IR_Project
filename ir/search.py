@@ -254,6 +254,28 @@ def top_places():
     }
 
 
+def heatmap(precision=2):
+    """Bonus of task 5c: article density per geohash cell (geohash_grid)."""
+    aggs = {
+        "grid": {
+            "geohash_grid": {"field": "geopoint", "precision": precision, "size": 2000},
+            "aggs": {"centre": {"geo_centroid": {"field": "geopoint"}}},
+        }
+    }
+    r = client().search(index=INDEX, size=0, aggs=aggs)["aggregations"]["grid"]
+    return {
+        "precision": precision,
+        "cells": [
+            {
+                "cell": b["key"],
+                "documents": b["doc_count"],
+                "location": b["centre"].get("location"),
+            }
+            for b in r["buckets"]
+        ],
+    }
+
+
 def histogram(text="", temporal="", place="", reference="1987-10-20"):
     a = analyze(text, temporal, place, reference)
     filters = [

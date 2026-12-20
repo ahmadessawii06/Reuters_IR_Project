@@ -61,6 +61,12 @@ def places():
     return invoke(engine.top_places)
 
 
+# Return article density per geohash cell (heat map).
+@app.get('/analytics/heatmap')
+def heatmap(precision: int = Query(2, ge=1, le=4)):
+    return invoke(engine.heatmap, precision)
+
+
 # Return the daily document counts.
 @app.get('/analytics/timeline')
 def timeline(
