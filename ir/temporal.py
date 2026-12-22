@@ -52,6 +52,9 @@ def resolve(text, reference):
         reference = date.fromisoformat(reference[:10])
 
     text = ' '.join(text.lower().strip(' ,.;').split())
+    # "the last week of March" and "mid-April" mean the same without "the" or "-".
+    text = re.sub(r'^the\s+', '', text)
+    text = re.sub(r'^(early|mid|late)-', r'\1 ', text)
 
     try:
         # Exact dates and years.

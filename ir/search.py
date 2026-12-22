@@ -3,7 +3,7 @@
 import json
 from datetime import date, datetime, time, timezone, timedelta
 from functools import lru_cache
-from .config import INDEX, MODEL, OUT, WEIGHTS, DAY_SCALE, KM_SCALE, client
+from .config import ROOT, INDEX, MODEL, OUT, WEIGHTS, DAY_SCALE, KM_SCALE, client
 from .geo import Gazetteer
 from .temporal import resolve
 
@@ -49,8 +49,12 @@ def gazetteer():
 
 
 def active_weights():
-    path = OUT / "chosen_weights.json"
-    return json.loads(path.read_text()) if path.exists() else WEIGHTS.copy()
+    # A fresh clone has no outputs/ folder, so fall back to the committed copy.
+    for folder in (OUT, ROOT / "evaluation"):
+        path = folder / "chosen_weights.json"
+        if path.exists():
+            return json.loads(path.read_text(encoding="utf-8"))
+    return WEIGHTS.copy()
 
 
 def analyze(text="", temporal="", place="", reference="1987-10-20"):
