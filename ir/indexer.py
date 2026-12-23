@@ -28,11 +28,11 @@ def enrich(source, dest, limit=None):
     import spacy
     from sentence_transformers import SentenceTransformer
 
-    nlp = spacy.load(NLP_MODEL, disable=['parser', 'lemmatizer', 'tagger', 'attribute_ruler'])
+    nlp = spacy.load(NLP_MODEL, disable=['parser', 'lemmatizer', 'tagger', 'attribute_ruler']) #use only NER
     model = SentenceTransformer(MODEL)
     geo = Gazetteer(OUT / 'geo_cache.json')
 
-    docs = iter_articles(source)
+    docs = iter_articles(source)#read the articles from the source file using the iter_articles function
     if limit:
         docs = islice(docs, limit)
 
@@ -44,13 +44,15 @@ def enrich(source, dest, limit=None):
         for batch in chunks(docs, 128):
             texts = []
             for doc in batch:
-                texts.append(doc['title'] + '\n' + doc['content'])
+                texts.append(doc['title'] + '\n' + doc['content']) #here we concatenate title and content for vectorization
 
-            vectors = model.encode(texts, batch_size=32, normalize_embeddings=True,
+            vectors = model.encode(texts, batch_size=32, normalize_embeddings=True,#each text is converted into a vector representation using the SentenceTransformer model
                                    show_progress_bar=False)
             nlp_docs = nlp.pipe(texts, batch_size=32)
 
             for doc, text, nlp_doc, vector in zip(batch, texts, nlp_docs, vectors):
+
+                
                 # Extract dates and geographic mentions.
                 doc['temporal_expressions'] = extract(text, nlp_doc.ents, doc['date'])
                 refs = geo.extract(nlp_doc.ents)
@@ -116,7 +118,7 @@ def rebuild(path, expected_count=21578):
     es.indices.delete(index=INDEX, ignore_unavailable=True)
     es.indices.create(index=INDEX, **mapping)
 
-    def actions():
+    def actions():#set up the actions for bulk indexing
         for doc in read_jsonl(path):
             yield {'_index': INDEX, '_id': doc['id'], '_source': doc}
 

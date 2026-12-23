@@ -40,11 +40,13 @@ def article(attrs, s):
     except ValueError:
         date = datetime.strptime(raw_date.split()[0], "%d-%b-%Y").isoformat()
         date_source = "publication_day_only"  # malformed time; preserve the known day
+
     title, body, dateline = (field(s, t) for t in ("TITLE", "BODY", "DATELINE"))
     text = raw_field(s, "TEXT")
     if not body and re.search(r'<TEXT\b[^>]*TYPE="UNPROC"', s, re.I):
         body = clean(re.sub(r"<[^>]+>", " ", text))
-    byline = re.sub(r"^By\s+", "", field(s, "AUTHOR"), flags=re.I).split(",")[0].strip()
+
+    byline = re.sub(r"^By\s+", "", field(s, "AUTHOR"), flags=re.I).split(",")[0].strip()#author names are sometimes followed by a comma and a location, which we want to remove
     authors = []
     if byline:
         words = byline.split()
@@ -69,7 +71,7 @@ def article(attrs, s):
     }
 
 
-def sources(path):
+def sources(path): #read the reuters files from a directory or zip file
     path = Path(path)
     if path.is_dir():
         for f in sorted(path.glob("reut2-*.sgm")):
@@ -84,7 +86,7 @@ def sources(path):
                 yield name, z.read(name).decode("latin-1")
 
 
-def iter_articles(path, stats=None):
+def iter_articles(path, stats=None): #extract articles from the Reuters files, yielding one dict per article
     for _, text in sources(path):
         if stats is not None:
             stats["files"] += 1

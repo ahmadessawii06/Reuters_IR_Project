@@ -75,7 +75,7 @@ def resolve(text, reference):
             offsets = {'last': -1, 'this': 0, 'next': 1}
             offset = offsets[relation]
 
-            if unit == 'year':
+            if unit == 'year':#here we handle the case when the unit is 'year'
                 year = reference.year + offset
                 return date(year, 1, 1), date(year, 12, 31)
             if unit == 'month':
@@ -125,6 +125,7 @@ def resolve(text, reference):
             day_match = re.search(r'\b\d{1,2}\b', text)
             if day_match:
                 day = date(year, month, int(day_match.group()))
+                # Handle "week ended" expressions by returning the week ending on that day.
                 if 'week ended' in text:
                     return day - timedelta(days=6), day
                 return day, day
@@ -155,7 +156,7 @@ def candidate_order(candidate):
     start, end, text = candidate
     return -(end - start), start
 
-
+# Sort expressions by their position in the text.
 def position(item):
     return item[0]
 
@@ -163,7 +164,7 @@ def position(item):
 # Extract dates using both regular expressions and spaCy DATE entities.
 def extract(text, entities, reference):
     candidates = []
-    for pattern in PATTERNS:
+    for pattern in PATTERNS:#collect all the candidate date expressions from the text using the defined patterns using regex
         for match in re.finditer(pattern, text, re.I):
             candidates.append((match.start(), match.end(), match.group()))
 

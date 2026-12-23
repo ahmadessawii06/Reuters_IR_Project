@@ -11,7 +11,7 @@ from .temporal import resolve
 # to prevent its unbounded scale from overwhelming the three other signals.
 SCRIPT = """
 double s = 0.0;
-if (params.lexical) { s += params.wl * (_score / (_score + 5.0)); }
+if (params.lexical) { s += params.wl * (_score / (_score + 5.0)); }#bm25 score saturation
 if (params.semantic && doc['content_vector'].size() != 0) {
   double c = cosineSimilarity(params.vector, 'content_vector');
   s += params.ws * Math.max(0.0, Math.min(1.0, (c + 1.0) / 2.0));
@@ -21,7 +21,7 @@ if (params.temporal && doc['date'].size() != 0) {
   double t = 0.0;
   if (d < params.start_ms) { t = (params.start_ms - d) / 86400000.0; }
   else if (d > params.end_ms) { t = (d - params.end_ms) / 86400000.0; }
-  s += params.wt * Math.exp(-0.5 * Math.pow(t / params.days, 2));
+  s += params.wt * Math.exp(-0.5 * Math.pow(t / params.days, 2));#gaussian decay in days
 }
 if (params.spatial && doc['geopoint'].size() != 0) {
   double g = doc['geopoint'].arcDistance(params.lat, params.lon) / 1000.0;
@@ -39,7 +39,7 @@ def embedding_model():
 
 
 @lru_cache(maxsize=128)
-def embed_query(text):
+def embed_query(text):#to embedding vector
     return embedding_model().encode(text, normalize_embeddings=True).tolist()
 
 
@@ -48,11 +48,11 @@ def gazetteer():
     return Gazetteer(OUT / "geo_cache.json")
 
 
-def active_weights():
+def active_weights():#to get the weights for the four signals from the chosen_weights.json file if it exists, otherwise return a copy of the default weights
     path = OUT / "chosen_weights.json"
     return json.loads(path.read_text()) if path.exists() else WEIGHTS.copy()
 
-
+#this function analyzes the input parameters for the search, resolving temporal and spatial information, and returns a structured dictionary containing the analyzed query components.
 def analyze(text="", temporal="", place="", reference="1987-10-20"):
     time_range = resolve(temporal, reference) if temporal.strip() else None
     if temporal.strip() and not time_range:
@@ -68,7 +68,7 @@ def analyze(text="", temporal="", place="", reference="1987-10-20"):
     }
 
 
-def lexical_query(text):
+def lexical_query(text):#bm25 query
     return {
         "multi_match": {
             "query": text,
@@ -78,7 +78,7 @@ def lexical_query(text):
     }
 
 
-def interval_bounds(time_range):
+def interval_bounds(time_range):#to compute the inclusive UTC millisecond bounds for the requested days based on the provided time range. If no time range is provided, it returns (0, 0). If the end date is earlier than the start date, it raises a ValueError. Otherwise, it calculates the start and end timestamps in milliseconds and returns them as a tuple.
     """Return inclusive UTC millisecond bounds for the requested days."""
     if not time_range:
         return 0, 0
@@ -90,7 +90,7 @@ def interval_bounds(time_range):
     return int(first.timestamp() * 1000), int(after.timestamp() * 1000) - 1
 
 
-def build_query(a, variant="D", weights=None):
+def build_query(a, variant="D", weights=None):#to build an Elasticsearch query based on the analyzed query components, the specified variant, and optional weights for the four signals (lexical, semantic, temporal, spatial). It constructs a base query that includes a match_all filter and a should clause for the lexical query if text is provided. It also calculates the start and end timestamps in milliseconds for the requested time range and prepares parameters for the script_score query, including normalized weights for each active signal, the embedding vector for semantic search if applicable, and spatial information if applicable. Finally, it returns a script_score query that combines all these components to compute a final score for each document based on the active signals.
     text = a["text"]
     tm = a["time_range"]
     loc = a["place"]
@@ -108,7 +108,7 @@ def build_query(a, variant="D", weights=None):
     }
     if not any(flags.values()):
         return {"match_all": {}}
-    total = sum(w[k] for k, v in flags.items() if v)
+    total = sum(w[k] for k, v in flags.items() if v)#to compute the total weight of the active signals based on the provided weights and the flags indicating which signals are active. If no signals are active, it raises a ValueError. Otherwise, it constructs a base query that includes a match_all filter and a should clause for the lexical query if text is provided. It also calculates the start and end timestamps in milliseconds for the requested time range and prepares parameters for the script_score query, including normalized weights for each active signal, the embedding vector for semantic search if applicable, and spatial information if applicable. Finally, it returns a script_score query that combines all these components to compute a final score for each document based on the active signals.
     if total <= 0:
         raise ValueError("Active weights must be positive")
     base = {
